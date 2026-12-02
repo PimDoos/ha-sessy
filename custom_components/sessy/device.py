@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 
 from homeassistant.config_entries import ConfigEntryNotReady
-from homeassistant.const import ATTR_IDENTIFIERS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import DeviceInfo
@@ -79,7 +78,7 @@ async def generate_device_info(
     device_registry = dr.async_get(hass)
     device_entry_self = device_registry.async_get_or_create(
         config_entry_id=config_entry.entry_id,
-        **device_info[SessyConnectedDeviceType.SELF],
+        **device_info[SessyConnectedDeviceType.SELF].as_dict(),
     )
 
     if isinstance(device, SessyBattery):
@@ -191,7 +190,7 @@ def update_sw_version(
     """Update the software version of a device in the device registry."""
     try:
         device_info = config_entry.runtime_data.device_info.get(connected_device_type)
-        identifiers = device_info.get(ATTR_IDENTIFIERS)
+        identifiers = device_info.identifiers
         if identifiers is None or len(identifiers) == 0:
             raise ValueError(
                 f"Device info for {connected_device_type} does not contain identifiers"
