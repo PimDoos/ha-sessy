@@ -7,7 +7,6 @@ import logging
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
-from sessypy.devices import get_sessy_device
 from sessypy.util import (
     SessyConnectionException,
     SessyLoginException,
@@ -21,6 +20,7 @@ from .coordinator import (
 )
 from .device import generate_device_info
 from .models import SessyConfigEntry, SessyRuntimeData
+from .sessyplus import get_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ async def async_setup_entry(
 
     _LOGGER.debug("Connecting to Sessy device at %s", host)
     try:
-        device = await get_sessy_device(
+        device = await get_device(
             host=host,
             username=config_entry.data.get(CONF_USERNAME),
             password=config_entry.data.get(CONF_PASSWORD),

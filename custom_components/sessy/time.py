@@ -16,6 +16,7 @@ from sessypy.util import SessyConnectionException, SessyNotSupportedException
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
 from .models import SessyConfigEntry, SessyConnectedDeviceType
+from .sessyplus import SessyPlus
 from .util import start_time_from_string, stop_time_from_string, time_from_string
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,7 +31,13 @@ async def async_setup_entry(
     coordinators = config_entry.runtime_data.coordinators
     time_entities = []
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, (SessyBattery, SessyPlus)):
+        # The Sessy Plus has no separate battery device in the registry
+        battery_device_type = (
+            SessyConnectedDeviceType.SELF
+            if isinstance(device, SessyPlus)
+            else SessyConnectedDeviceType.BATTERY
+        )
         system_settings_coordinator: SessyCoordinator = coordinators[
             device.get_system_settings
         ]
@@ -70,7 +77,7 @@ async def async_setup_entry(
                 update_start_time,
                 entity_category=EntityCategory.CONFIG,
                 transform_function=start_time_from_string,
-                connected_device_type=SessyConnectedDeviceType.BATTERY,
+                connected_device_type=battery_device_type,
             )
         )
 
@@ -84,7 +91,7 @@ async def async_setup_entry(
                 update_stop_time,
                 entity_category=EntityCategory.CONFIG,
                 transform_function=stop_time_from_string,
-                connected_device_type=SessyConnectedDeviceType.BATTERY,
+                connected_device_type=battery_device_type,
             )
         )
 

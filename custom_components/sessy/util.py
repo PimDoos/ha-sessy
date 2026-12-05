@@ -98,6 +98,18 @@ def unit_interval_to_percentage(value: float) -> float:
     return round(value * 100, 1)
 
 
+def none_as_zero(value: float | None) -> float:
+    """Return 0 when the API reports null (e.g. no setpoint active)"""
+    return 0 if value is None else value
+
+
+def sum_list(values: list | None) -> float | None:
+    """Sum a list of numbers, ignoring missing values"""
+    if values is None:
+        return None
+    return sum(v for v in values if v is not None)
+
+
 # End transform functions
 
 
@@ -120,13 +132,16 @@ def get_nested_key(data, key):
         value = data
         node: str
         for node in key.split("."):
-            if node.isdigit():
-                node = int(node)
             if value is None:
                 return None
-            elif node in value:
+            elif isinstance(value, list):
+                # Numeric path elements index into lists, e.g. "inverters.0.power"
+                if node.isdigit() and int(node) < len(value):
+                    value = value[int(node)]
+                else:
+                    value = None
+            elif isinstance(value, dict) and node in value:
                 value = value[node]
-                continue
             else:
                 value = None
     return value

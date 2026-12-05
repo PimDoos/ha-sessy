@@ -16,6 +16,7 @@ from sessypy.util import SessyConnectionException, SessyNotSupportedException
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
 from .models import SessyConfigEntry, SessyConnectedDeviceType
+from .sessyplus import SessyPlus, SessyPlusPowerStrategy
 from .util import enum_to_options_list, status_string_power_strategy
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,7 +31,21 @@ async def async_setup_entry(
     coordinators = config_entry.runtime_data.coordinators
     selects = []
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, SessyPlus):
+        selects.append(
+            SessySelectEntity(
+                hass,
+                config_entry,
+                "Power Strategy",
+                coordinators[device.get_power_strategy],
+                "strategy",
+                action_function=device.set_power_strategy,
+                options=SessyPlusPowerStrategy,
+                translation_key="battery_strategy",
+                transform_function=status_string_power_strategy,
+            )
+        )
+    elif isinstance(device, SessyBattery):
         selects.append(
             SessySelectEntity(
                 hass,
