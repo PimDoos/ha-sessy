@@ -10,7 +10,7 @@ Supported devices:
 - Sessy Dongle (Battery)
 - Sessy P1 Meter
 - Sessy CT Meter
-- Sessy Plus (local API V2: per-inverter, grid phase and PV sensors; no energy counters yet)
+- Sessy Plus (beta, local API V2: totals, per-inverter/phase power and setpoints, grid phase voltages and PV power. Not yet supported: PV current, backup power and kWh energy counters, which the Sessy Plus API does not provide yet)
 
 Currently supported:
 - Autodiscovery
