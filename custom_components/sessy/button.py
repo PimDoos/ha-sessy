@@ -17,6 +17,7 @@ from .models import (
     SessyConfigEntry,
     SessyConnectedDeviceType,
 )
+from .sessyplus import SessyPlus
 
 
 async def async_setup_entry(
@@ -33,7 +34,7 @@ async def async_setup_entry(
         SessyButton(
             hass,
             config_entry,
-            "Dongle Restart",
+            "Restart" if isinstance(device, SessyPlus) else "Dongle Restart",
             coordinators[device.get_system_info],
             "status",
             device.restart,
