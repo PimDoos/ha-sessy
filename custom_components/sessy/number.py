@@ -17,7 +17,7 @@ from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
 from .models import SessyConfigEntry, SessyConnectedDeviceType
 from .sessyplus import SESSY_PLUS_INVERTER_MAX_POWER, SESSY_PLUS_MAX_POWER, SessyPlus
-from .util import none_as_zero
+from .util import get_nested_key, none_as_zero
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,6 +60,31 @@ async def async_setup_entry(
                 connected_device_type=battery_device_type,
             )
         )
+
+        if is_plus:
+            # Setpoint per inverter (one inverter per grid phase)
+            inverters: list = (
+                get_nested_key(power_status_coordinator.raw_data, "sessy.inverters")
+                or []
+            )
+            for position, inverter in enumerate(inverters):
+                index = inverter.get("index", position)
+                numbers.append(
+                    SessyNumberEntity(
+                        hass,
+                        config_entry,
+                        f"Inverter {index + 1} Setpoint",
+                        power_status_coordinator,
+                        f"sessy.inverters.{position}.actual_setpoint_power",
+                        _distributed_setpoint_action(
+                            device, power_status_coordinator, index
+                        ),
+                        NumberDeviceClass.POWER,
+                        UnitOfPower.WATT,
+                        -SESSY_PLUS_INVERTER_MAX_POWER,
+                        SESSY_PLUS_INVERTER_MAX_POWER,
+                    )
+                )
 
         system_settings_coordinator = coordinators[device.get_system_settings]
 
@@ -189,6 +214,29 @@ async def async_setup_entry(
         )
 
     async_add_entities(numbers)
+
+
+def _distributed_setpoint_action(
+    device: SessyPlus, power_status_coordinator: SessyCoordinator, inverter_index: int
+) -> Callable:
+    """Return an action that sets one inverter's setpoint (Sessy Plus).
+
+    The other inverters keep their current setpoint, so the full
+    distributed setpoint is sent every time.
+    """
+
+    async def set_inverter_setpoint(value: float):
+        inverters: list = (
+            get_nested_key(power_status_coordinator.raw_data, "sessy.inverters") or []
+        )
+        setpoints: dict[int, int] = {}
+        for position, inverter in enumerate(inverters):
+            index = inverter.get("index", position)
+            setpoints[index] = int(inverter.get("actual_setpoint_power") or 0)
+        setpoints[inverter_index] = int(value)
+        return await device.set_power_setpoint_distributed(setpoints)
+
+    return set_inverter_setpoint
 
 
 class SessyNumberEntity(SessyCoordinatorEntity, NumberEntity):

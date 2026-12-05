@@ -1173,6 +1173,8 @@ def _sessy_plus_sensors(
                 SensorStateClass.MEASUREMENT,
                 UnitOfElectricCurrent.MILLIAMPERE,
                 suggested_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+                # Not yet filled by Sessy Plus firmware (v5.3.5)
+                enabled_default=False,
             )
         )
 
