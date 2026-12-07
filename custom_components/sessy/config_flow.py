@@ -18,7 +18,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
-from sessypy.devices import SessyBattery, SessyCTMeter, SessyP1Meter, get_sessy_device
+from sessypy.devices import (
+    SessyStorageDevice,
+    SessyCTMeter,
+    SessyP1Meter,
+    get_sessy_device,
+)
 from sessypy.util import SessyConnectionException, SessyLoginException
 
 from .const import DEFAULT_SCAN_INTERVAL_POWER, DOMAIN
@@ -45,7 +50,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
 
     device_id = device.serial_number[0:4]
     # Return info that you want to store in the config entry.
-    if isinstance(device, SessyBattery):
+    if isinstance(device, SessyStorageDevice):
         device_info = {"title": f"Sessy Dongle {device_id}"}
     elif isinstance(device, SessyP1Meter):
         device_info = {"title": f"Sessy P1 {device_id}"}

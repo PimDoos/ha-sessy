@@ -16,7 +16,10 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 from sessypy.devices import (
-    SessyBattery,
+    SessyStorageDevice,
+    SessyDongle,
+    SessyStorageDevice,
+    SessyPlus,
     SessyCTMeter,
     SessyDevice,
     SessyMeter,
@@ -65,7 +68,7 @@ async def setup_coordinators(
         ]
     )
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, SessyStorageDevice):
         coordinators.extend(
             [
                 SessyCoordinator(
@@ -140,7 +143,7 @@ async def setup_coordinators(
             SessyCoordinator(hass, config_entry, device.get_grid_target)
         )
 
-    if isinstance(device, (SessyBattery, SessyCTMeter)):
+    if isinstance(device, (SessyStorageDevice, SessyCTMeter)):
         coordinators.append(
             SessyCoordinator(hass, config_entry, device.get_energy_status)
         )
@@ -157,7 +160,7 @@ async def setup_coordinators(
 async def update_coordinator_options(hass, config_entry: SessyConfigEntry):
     """Update the Sessy API coordinators with new options"""
     update_coordinator_functions: list[str] = [
-        SessyBattery.get_power_status.__name__,
+        SessyStorageDevice.get_power_status.__name__,
         SessyCTMeter.get_ct_details.__name__,
         SessyP1Meter.get_p1_details.__name__,
         SessyP1Meter.get_modbus_details.__name__,

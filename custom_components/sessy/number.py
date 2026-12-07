@@ -10,7 +10,7 @@ from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
-from sessypy.devices import SessyBattery, SessyDevice, SessyMeter
+from sessypy.devices import SessyStorageDevice, SessyDevice, SessyMeter
 from sessypy.util import SessyConnectionException, SessyNotSupportedException
 
 from .coordinator import SessyCoordinator
@@ -30,7 +30,7 @@ async def async_setup_entry(
 
     numbers = []
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, SessyStorageDevice):
         power_status_coordinator = coordinators[device.get_power_status]
         numbers.append(
             SessyNumberEntity(
@@ -257,7 +257,7 @@ class SessySettingNumberEntity(SessyNumberEntity):
         transform_function: Callable | None = None,
         connected_device_type: SessyConnectedDeviceType = SessyConnectedDeviceType.SELF,
     ):
-        device: SessyBattery = config_entry.runtime_data.device
+        device: SessyStorageDevice = config_entry.runtime_data.device
         action_function = device.set_system_setting
 
         super().__init__(

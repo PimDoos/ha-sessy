@@ -11,7 +11,7 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
-from sessypy.devices import SessyBattery, SessyDevice
+from sessypy.devices import SessyStorageDevice, SessyDevice
 
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
@@ -29,7 +29,7 @@ async def async_setup_entry(
     coordinators = config_entry.runtime_data.coordinators
     binary_sensors = []
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, SessyStorageDevice):
         # Power Status
         power_status_coordinator: SessyCoordinator = coordinators[
             device.get_power_status

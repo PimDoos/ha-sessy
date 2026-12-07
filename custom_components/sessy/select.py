@@ -10,7 +10,7 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from sessypy.const import SessyPowerStrategy
-from sessypy.devices import SessyBattery
+from sessypy.devices import SessyStorageDevice
 from sessypy.util import SessyConnectionException, SessyNotSupportedException
 
 from .coordinator import SessyCoordinator
@@ -30,7 +30,7 @@ async def async_setup_entry(
     coordinators = config_entry.runtime_data.coordinators
     selects = []
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, SessyStorageDevice):
         selects.append(
             SessySelectEntity(
                 hass,
