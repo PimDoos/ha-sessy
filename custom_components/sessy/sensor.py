@@ -28,7 +28,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.event import async_track_time_change
 from sessypy.const import SessyModbusState, SessyP1State, SessySystemState
-from sessypy.devices import SessyStorageDevice, SessyCTMeter, SessyP1Meter
+from sessypy.devices import SessyCTMeter, SessyP1Meter, SessyStorageDevice
 
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity

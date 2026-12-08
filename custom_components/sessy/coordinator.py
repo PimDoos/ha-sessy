@@ -16,14 +16,12 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 from sessypy.devices import (
-    SessyStorageDevice,
-    SessyDongle,
-    SessyStorageDevice,
-    SessyPlus,
     SessyCTMeter,
     SessyDevice,
+    SessyDongle,
     SessyMeter,
     SessyP1Meter,
+    SessyStorageDevice,
 )
 from sessypy.util import SessyException, SessyLoginException, SessyNotSupportedException
 
@@ -78,6 +76,18 @@ async def setup_coordinators(
                 SessyCoordinator(hass, config_entry, device.get_system_settings),
             ]
         )
+        try:
+            await device.get_power_status_v2()
+            coordinators.append(
+                SessyCoordinator(
+                    hass, config_entry, device.get_power_status_v2, scan_interval_power
+                )
+            )
+        except SessyNotSupportedException:
+            _LOGGER.warning(
+                "%s is not using the latest power status API, falling back to legacy power status. Update Sessy to firmware 1.12.0 or later to use the new power status API.",
+                device.serial_number,
+            )
         try:
             await device.get_dynamic_schedule()
             coordinators.append(
