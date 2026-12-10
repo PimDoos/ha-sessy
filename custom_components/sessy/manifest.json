@@ -3,6 +3,7 @@
   "name": "Sessy",
   "categories": ["energy.solar_batteries", "energy.meters_monitoring"],
   "codeowners": ["@PimDoos"],
+  "connectivity": ["network"],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/PimDoos/ha-sessy",
