@@ -34,6 +34,7 @@ from .const import (
     SCAN_INTERVAL_SCHEDULE,
 )
 from .models import SessyConfigEntry
+from .sessyplus import SessyPlus
 from .util import get_nested_key
 
 _LOGGER = logging.getLogger(__name__)
@@ -110,6 +111,33 @@ async def setup_coordinators(
         except SessyException as e:
             _LOGGER.error(
                 "Error while fetching dynamic schedule for Sessy device %s. Error: %s",
+                device.serial_number,
+                e,
+            )
+
+    elif isinstance(device, SessyPlus):
+        coordinators.extend(
+            [
+                SessyCoordinator(
+                    hass, config_entry, device.get_power_status, scan_interval_power
+                ),
+                SessyCoordinator(hass, config_entry, device.get_power_strategy),
+                SessyCoordinator(hass, config_entry, device.get_system_settings),
+            ]
+        )
+        try:
+            await device.get_dynamic_schedule()
+            coordinators.append(
+                SessyCoordinator(
+                    hass,
+                    config_entry,
+                    device.get_dynamic_schedule,
+                    SCAN_INTERVAL_SCHEDULE,
+                )
+            )
+        except SessyException as e:
+            _LOGGER.warning(
+                "Dynamic schedule not available for Sessy Plus %s. Error: %s",
                 device.serial_number,
                 e,
             )

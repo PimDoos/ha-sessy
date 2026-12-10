@@ -16,6 +16,7 @@ from sessypy.devices import SessyBattery, SessyDevice
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
 from .models import SessyConfigEntry, SessyConnectedDeviceType
+from .sessyplus import SessyPlus
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,6 +50,68 @@ async def async_setup_entry(
                     connected_device_type=SessyConnectedDeviceType.BATTERY,
                 )
             )
+
+    elif isinstance(device, SessyPlus):
+        power_status_coordinator: SessyCoordinator = coordinators[
+            device.get_power_status
+        ]
+        power_status: dict = power_status_coordinator.raw_data or {}
+        sessy_status: dict = power_status.get("sessy", {})
+
+        if "strategy_overridden" in sessy_status:
+            binary_sensors.append(
+                SessyBinarySensor(
+                    hass,
+                    config_entry,
+                    "Strategy Override",
+                    power_status_coordinator,
+                    "sessy.strategy_overridden",
+                    BinarySensorDeviceClass.RUNNING,
+                    entity_category=EntityCategory.DIAGNOSTIC,
+                )
+            )
+
+        # Operating state flags (API V2 replaces the system_state enum)
+        operating_state_flags = {
+            "initialising": ("Initialising", None, EntityCategory.DIAGNOSTIC),
+            "standby": ("Standby", None, EntityCategory.DIAGNOSTIC),
+            "error": ("Error", BinarySensorDeviceClass.PROBLEM, None),
+            "empty": ("Battery Empty", None, None),
+            "full": ("Battery Full", None, None),
+            "grid_directives_active": (
+                "Grid Directive Active",
+                None,
+                EntityCategory.DIAGNOSTIC,
+            ),
+            "battery_recovery": (
+                "Battery Recovery",
+                None,
+                EntityCategory.DIAGNOSTIC,
+            ),
+            "battery_dead": (
+                "Battery Dead",
+                BinarySensorDeviceClass.PROBLEM,
+                EntityCategory.DIAGNOSTIC,
+            ),
+        }
+        operating_state: dict = sessy_status.get("operating_state", {}) or {}
+        for flag, (
+            name,
+            device_class,
+            entity_category,
+        ) in operating_state_flags.items():
+            if flag in operating_state:
+                binary_sensors.append(
+                    SessyBinarySensor(
+                        hass,
+                        config_entry,
+                        name,
+                        power_status_coordinator,
+                        f"sessy.operating_state.{flag}",
+                        device_class,
+                        entity_category=entity_category,
+                    )
+                )
 
     async_add_entities(binary_sensors)
 
