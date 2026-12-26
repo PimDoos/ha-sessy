@@ -16,8 +16,13 @@ from sessypy.util import SessyConnectionException, SessyNotSupportedException
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
 from .models import SessyConfigEntry, SessyConnectedDeviceType
-from .sessyplus import SESSY_PLUS_INVERTER_MAX_POWER, SESSY_PLUS_MAX_POWER, SessyPlus
-from .util import get_nested_key, none_as_zero
+from .sessyplus import (
+    SESSY_PLUS_INVERTER_MAX_POWER,
+    SESSY_PLUS_MAX_POWER,
+    SessyPlus,
+    total_setpoint,
+)
+from .util import get_nested_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,13 +55,13 @@ async def async_setup_entry(
                 config_entry,
                 "Power Setpoint",
                 power_status_coordinator,
-                "sessy.total_setpoint" if is_plus else "sessy.power_setpoint",
+                "sessy" if is_plus else "sessy.power_setpoint",
                 device.set_power_setpoint,
                 NumberDeviceClass.POWER,
                 UnitOfPower.WATT,
                 -max_setpoint,
                 max_setpoint,
-                transform_function=none_as_zero if is_plus else None,
+                transform_function=total_setpoint if is_plus else None,
                 connected_device_type=battery_device_type,
             )
         )

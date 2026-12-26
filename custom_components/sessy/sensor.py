@@ -6,6 +6,7 @@ import datetime as dt
 import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from functools import partial
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -33,13 +34,12 @@ from sessypy.devices import SessyBattery, SessyCTMeter, SessyP1Meter
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
 from .models import SessyConfigEntry, SessyConnectedDeviceType
-from .sessyplus import SessyPlus
+from .sessyplus import SessyPlus, total_energy, total_setpoint
 from .util import (
     divide_by_hundred_thousand,
     divide_by_thousand,
     enum_to_options_list,
     get_nested_key,
-    none_as_zero,
     only_negative_as_positive,
     only_positive,
     status_string_modbus,
@@ -1014,8 +1014,8 @@ def _sessy_plus_sensors(
     sensors.append(
         power_sensor(
             "Power Setpoint",
-            "sessy.total_setpoint",
-            none_as_zero,
+            "sessy",
+            total_setpoint,
             entity_category=EntityCategory.DIAGNOSTIC,
         )
     )
@@ -1103,7 +1103,6 @@ def _sessy_plus_sensors(
                 power_status_coordinator,
                 f"{key}.phase",
                 entity_category=EntityCategory.DIAGNOSTIC,
-                enabled_default=False,
             )
         )
 
@@ -1173,10 +1172,69 @@ def _sessy_plus_sensors(
                 SensorStateClass.MEASUREMENT,
                 UnitOfElectricCurrent.MILLIAMPERE,
                 suggested_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
-                # Not yet filled by Sessy Plus firmware (v5.3.5)
-                enabled_default=False,
             )
         )
+
+    # Energy counters (not available on older firmware)
+    energy_status_coordinator: SessyCoordinator | None = coordinators.get(
+        device.get_energy_status
+    )
+    if energy_status_coordinator is not None:
+        energy_status: dict = energy_status_coordinator.raw_data or {}
+
+        def energy_sensor(name, key, transform=None):
+            return SessySensor(
+                hass,
+                config_entry,
+                name,
+                energy_status_coordinator,
+                key,
+                SensorDeviceClass.ENERGY,
+                SensorStateClass.TOTAL_INCREASING,
+                UnitOfEnergy.WATT_HOUR,
+                suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+                transform_function=transform,
+            )
+
+        # import_wh charges the battery, export_wh discharges it
+        sessy_energy: dict = energy_status.get("sessy_energy") or {}
+        if sessy_energy:
+            sensors.append(
+                energy_sensor(
+                    "Charged Energy",
+                    "sessy_energy",
+                    partial(total_energy, direction="import_wh"),
+                )
+            )
+            sensors.append(
+                energy_sensor(
+                    "Discharged Energy",
+                    "sessy_energy",
+                    partial(total_energy, direction="export_wh"),
+                )
+            )
+        for meter in sessy_energy:
+            label = f"Inverter {meter.removeprefix('inverter')}"
+            key = f"sessy_energy.{meter}"
+            sensors.append(energy_sensor(f"{label} Charged Energy", f"{key}.import_wh"))
+            sensors.append(
+                energy_sensor(f"{label} Discharged Energy", f"{key}.export_wh")
+            )
+
+        solar_energy: dict = energy_status.get("solar_energy") or {}
+        if solar_energy:
+            sensors.append(
+                energy_sensor(
+                    "Solar Energy",
+                    "solar_energy",
+                    partial(total_energy, direction="export_wh"),
+                )
+            )
+        for meter in solar_energy:
+            label = f"Solar {meter.removeprefix('phase')}"
+            sensors.append(
+                energy_sensor(f"{label} Energy", f"solar_energy.{meter}.export_wh")
+            )
 
     return sensors
 

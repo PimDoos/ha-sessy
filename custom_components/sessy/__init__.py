@@ -7,12 +7,15 @@ import logging
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 from sessypy.util import (
     SessyConnectionException,
     SessyLoginException,
     SessyNotSupportedException,
 )
 
+from .const import DOMAIN
 from .coordinator import (
     refresh_coordinators,
     setup_coordinators,
@@ -20,9 +23,12 @@ from .coordinator import (
 )
 from .device import generate_device_info
 from .models import SessyConfigEntry, SessyRuntimeData
+from .services import async_setup_services
 from .sessyplus import get_device
 
 _LOGGER = logging.getLogger(__name__)
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -34,6 +40,12 @@ PLATFORMS: list[Platform] = [
     Platform.TIME,
     Platform.UPDATE,
 ]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up the Sessy actions."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(

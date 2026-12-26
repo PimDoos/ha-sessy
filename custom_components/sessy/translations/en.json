@@ -87,5 +87,40 @@
         }
       }
     }
+  },
+  "services": {
+    "set_phase_setpoints": {
+      "name": "Set phase setpoints",
+      "description": "Sets the power setpoint of all three phases of a Sessy Plus at once. Only takes effect while the power strategy is API.",
+      "fields": {
+        "device_id": {
+          "name": "Sessy Plus",
+          "description": "The Sessy Plus to control."
+        },
+        "phase_1": {
+          "name": "Phase 1",
+          "description": "Setpoint for grid phase 1. Positive discharges, negative charges."
+        },
+        "phase_2": {
+          "name": "Phase 2",
+          "description": "Setpoint for grid phase 2. Positive discharges, negative charges."
+        },
+        "phase_3": {
+          "name": "Phase 3",
+          "description": "Setpoint for grid phase 3. Positive discharges, negative charges."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_a_sessy_plus": {
+      "message": "The selected device is not a loaded Sessy Plus."
+    },
+    "phases_unknown": {
+      "message": "The Sessy Plus does not report which inverter is on which phase."
+    },
+    "set_phase_setpoints_failed": {
+      "message": "Setting the phase setpoints failed: {error}"
+    }
   }
 }

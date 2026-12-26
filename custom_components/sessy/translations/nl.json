@@ -87,5 +87,40 @@
         }
       }
     }
+  },
+  "services": {
+    "set_phase_setpoints": {
+      "name": "Setpoint per fase instellen",
+      "description": "Stelt het vermogen van alle drie de fasen van een Sessy Plus in één keer in. Werkt alleen als de strategie op API staat.",
+      "fields": {
+        "device_id": {
+          "name": "Sessy Plus",
+          "description": "De Sessy Plus om aan te sturen."
+        },
+        "phase_1": {
+          "name": "Fase 1",
+          "description": "Setpoint voor netfase 1. Positief is ontladen, negatief is laden."
+        },
+        "phase_2": {
+          "name": "Fase 2",
+          "description": "Setpoint voor netfase 2. Positief is ontladen, negatief is laden."
+        },
+        "phase_3": {
+          "name": "Fase 3",
+          "description": "Setpoint voor netfase 3. Positief is ontladen, negatief is laden."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_a_sessy_plus": {
+      "message": "Het gekozen apparaat is geen geladen Sessy Plus."
+    },
+    "phases_unknown": {
+      "message": "De Sessy Plus meldt niet welke omvormer op welke fase zit."
+    },
+    "set_phase_setpoints_failed": {
+      "message": "Setpoints per fase instellen is mislukt: {error}"
+    }
   }
 }

@@ -98,11 +98,6 @@ def unit_interval_to_percentage(value: float) -> float:
     return round(value * 100, 1)
 
 
-def none_as_zero(value: float | None) -> float:
-    """Return 0 when the API reports null (e.g. no setpoint active)"""
-    return 0 if value is None else value
-
-
 def sum_list(values: list | None) -> float | None:
     """Sum a list of numbers, ignoring missing values"""
     if values is None:

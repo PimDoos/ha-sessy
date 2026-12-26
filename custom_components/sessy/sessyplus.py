@@ -27,6 +27,7 @@ class SessyPlusApiCommand(StrEnum):
     """API endpoints used by the Sessy Plus"""
 
     DYNAMIC_SCHEDULE = "api/v2/dynamic/schedule"
+    ENERGY_STATUS = "api/v2/energy/status"
     NETWORK_STATUS = "api/v1/network/status"
     OTA_CHECK = "api/v1/ota/check"
     OTA_START = "api/v1/ota/start"
@@ -91,6 +92,13 @@ class SessyPlus(SessyDevice):
         """Power status (API V2): totals, per inverter, grid and solar"""
         return await self.api.get(SessyPlusApiCommand.POWER_STATUS)
 
+    async def get_energy_status(self):
+        """Energy totals (API V2): per inverter, and per phase for solar and backup.
+
+        Not available on older firmware (raises SessyNotSupportedException).
+        """
+        return await self.api.get(SessyPlusApiCommand.ENERGY_STATUS)
+
     async def get_power_strategy(self):
         return await self.api.get(SessyPlusApiCommand.POWER_STRATEGY)
 
@@ -122,6 +130,44 @@ class SessyPlus(SessyDevice):
 
     async def get_dynamic_schedule(self):
         return await self.api.get(SessyPlusApiCommand.DYNAMIC_SCHEDULE)
+
+
+def total_setpoint(sessy: dict | None) -> float | None:
+    """Total setpoint from the "sessy" part of the V2 power status.
+
+    Firmware renamed total_setpoint to total_setpoint_power. Either can be null
+    while a setpoint is active, so fall back to the sum over the inverters.
+    """
+    if not sessy:
+        return None
+    for key in ("total_setpoint_power", "total_setpoint"):
+        if sessy.get(key) is not None:
+            return sessy[key]
+    return sum(
+        inverter.get("actual_setpoint_power") or 0
+        for inverter in sessy.get("inverters") or []
+    )
+
+
+def total_energy(meters: dict | None, direction: str) -> float | None:
+    """Sum import_wh or export_wh over all inverters or phases.
+
+    Returns None if a value is missing, so a total never drops temporarily.
+    """
+    if not meters:
+        return None
+    values = [(meter or {}).get(direction) for meter in meters.values()]
+    return None if None in values else sum(values)
+
+
+def inverter_index_by_phase(power_status: dict | None) -> dict[int, int]:
+    """Map grid phase (1-3) to inverter index, as reported by the Sessy Plus"""
+    sessy = (power_status or {}).get("sessy") or {}
+    return {
+        int(inverter["phase"]): inverter.get("index", position)
+        for position, inverter in enumerate(sessy.get("inverters") or [])
+        if inverter.get("phase") is not None
+    }
 
 
 async def get_sessy_plus_device(

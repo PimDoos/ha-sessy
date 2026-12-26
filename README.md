@@ -10,7 +10,7 @@ Supported devices:
 - Sessy Dongle (Battery)
 - Sessy P1 Meter
 - Sessy CT Meter
-- Sessy Plus (beta, local API V2: totals, per-inverter/phase power and setpoints, grid phase voltages and PV power. Not yet supported: PV current, backup power and kWh energy counters, which the Sessy Plus API does not provide yet)
+- Sessy Plus (beta, local API V2: totals, per-inverter/phase power, setpoints and energy counters, grid phase voltages and PV power, current and energy. Backup power is not supported yet)
 
 Currently supported:
 - Autodiscovery
@@ -18,6 +18,7 @@ Currently supported:
 - Battery charge/discharge sensors
 - Set power strategy (select entity)
 - Set power setpoint (number entity)
+- Set the setpoint of all three phases at once (action `sessy.set_phase_setpoints`, Sessy Plus only)
 - Wifi RSSI sensor
 - Meter sensors (voltage/current/power)
 - Sessy NOM Coordinator controls (X on the meter)
@@ -35,9 +36,9 @@ HACS
 ----
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 
-Install this repository via [HACS](https://hacs.xyz/) (recommended):
+Install this repository via [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/) (recommended):
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=PimDoos&category=integration&repository=ha-sessy)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PimDoos&category=integration&repository=ha-sessy)
 
 Manual
 ------
@@ -45,7 +46,7 @@ Copy the `custom_components/sessy` folder to the `custom_components` folder in y
 
 Configuration
 =============
-Add Sessy via the Integrations menu: 
+Add Sessy via the Integrations menu:
 
 - Go to Integrations > Add Integrations > Sessy
 
