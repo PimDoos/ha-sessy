@@ -8,9 +8,8 @@ from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
-import async_timeout
 from homeassistant.const import CONF_SCAN_INTERVAL
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
@@ -34,6 +33,7 @@ from .const import (
     SCAN_INTERVAL_SCHEDULE,
 )
 from .models import SessyConfigEntry
+from .sessyplus import SessyPlus
 from .util import get_nested_key
 
 _LOGGER = logging.getLogger(__name__)
@@ -113,6 +113,47 @@ async def setup_coordinators(
                 device.serial_number,
                 e,
             )
+
+    elif isinstance(device, SessyPlus):
+        coordinators.extend(
+            [
+                SessyCoordinator(
+                    hass, config_entry, device.get_power_status, scan_interval_power
+                ),
+                SessyCoordinator(hass, config_entry, device.get_power_strategy),
+                SessyCoordinator(hass, config_entry, device.get_system_settings),
+            ]
+        )
+        try:
+            await device.get_dynamic_schedule()
+            coordinators.append(
+                SessyCoordinator(
+                    hass,
+                    config_entry,
+                    device.get_dynamic_schedule,
+                    SCAN_INTERVAL_SCHEDULE,
+                )
+            )
+        except SessyException as e:
+            _LOGGER.warning(
+                "Dynamic schedule not available for Sessy Plus %s. Error: %s",
+                device.serial_number,
+                e,
+            )
+        try:
+            await device.get_energy_status()
+            coordinators.append(
+                SessyCoordinator(hass, config_entry, device.get_energy_status)
+            )
+        except SessyNotSupportedException:
+            _LOGGER.info(
+                "Sessy Plus %s has no energy counters. Update its firmware to use them.",
+                device.serial_number,
+            )
+        except SessyException as e:
+            raise ConfigEntryNotReady(
+                f"Failed to read energy status from Sessy Plus {device.serial_number}"
+            ) from e
 
     elif isinstance(device, SessyP1Meter):
         settings = await device.get_system_settings()
@@ -241,7 +282,7 @@ class SessyCoordinator(DataUpdateCoordinator):
             try:
                 # Note: asyncio.TimeoutError and aiohttp.ClientError are already
                 # handled by the data update coordinator.
-                async with async_timeout.timeout(COORDINATOR_TIMEOUT):
+                async with asyncio.timeout(COORDINATOR_TIMEOUT):
                     data = await self._device_function()
 
                 contexts: list[SessyEntityContext] = set(self.async_contexts())

@@ -190,6 +190,13 @@ def update_sw_version(
     """Update the software version of a device in the device registry."""
     try:
         device_info = config_entry.runtime_data.device_info.get(connected_device_type)
+        if device_info is None:
+            # e.g. the Sessy Plus has no separate battery device
+            _LOGGER.debug(
+                "No %s device registered, skipping software version update",
+                connected_device_type,
+            )
+            return
         identifiers = device_info.identifiers
         if identifiers is None or len(identifiers) == 0:
             raise ValueError(
