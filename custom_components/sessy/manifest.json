@@ -4,6 +4,7 @@
   "categories": ["energy.solar_batteries", "energy.meters_monitoring"],
   "codeowners": ["@PimDoos"],
   "config_flow": true,
+  "connectivity": ["network"],
   "dependencies": [],
   "documentation": "https://github.com/PimDoos/ha-sessy",
   "integration_type": "device",
@@ -11,6 +12,6 @@
   "issue_tracker": "https://github.com/PimDoos/ha-sessy/issues",
   "loggers": ["sessypy"],
   "requirements": ["sessypy==0.2.6"],
-  "version": "1.0.7",
+  "version": "1.0.8",
   "zeroconf": [{ "type": "_http._tcp.local.", "name": "sessy-*" }]
 }
