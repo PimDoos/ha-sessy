@@ -6,6 +6,7 @@ import datetime as dt
 import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from functools import partial
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -33,6 +34,7 @@ from sessypy.devices import SessyBattery, SessyCTMeter, SessyP1Meter
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
 from .models import SessyConfigEntry, SessyConnectedDeviceType
+from .sessyplus import SessyPlus, total_energy, total_setpoint
 from .util import (
     divide_by_hundred_thousand,
     divide_by_thousand,
@@ -43,6 +45,7 @@ from .util import (
     status_string_modbus,
     status_string_p1,
     status_string_system_state,
+    sum_list,
     transform_on_list,
     unit_interval_to_percentage,
 )
@@ -442,6 +445,9 @@ async def async_setup_entry(
                         connected_device_type=SessyConnectedDeviceType.BATTERY,
                     )
                 )
+
+    elif isinstance(device, SessyPlus):
+        sensors.extend(_sessy_plus_sensors(hass, config_entry, device, coordinators))
 
     elif isinstance(device, SessyP1Meter):
         p1_details_coordinator: SessyCoordinator = coordinators.get(
@@ -924,6 +930,315 @@ async def async_setup_entry(
     async_add_entities(sensors)
 
 
+def _sessy_plus_sensors(
+    hass: HomeAssistant,
+    config_entry: SessyConfigEntry,
+    device: SessyPlus,
+    coordinators: dict,
+) -> list[SensorEntity]:
+    """Sensors for the Sessy Plus, based on the V2 power status API"""
+    sensors: list[SensorEntity] = []
+
+    # Dynamic schedule (same API as the Sessy dongle)
+    dynamic_schedule_coordinator: SessyCoordinator | None = coordinators.get(
+        device.get_dynamic_schedule, None
+    )
+    if dynamic_schedule_coordinator is not None:
+        dynamic_schedule: dict = dynamic_schedule_coordinator.raw_data or {}
+        if dynamic_schedule.get("dynamic_schedule", None) is not None:
+            sensors.append(
+                SessyScheduleSensor(
+                    hass,
+                    config_entry,
+                    "Power Schedule",
+                    dynamic_schedule_coordinator,
+                    "dynamic_schedule",
+                    SensorDeviceClass.POWER,
+                    SensorStateClass.MEASUREMENT,
+                    UnitOfPower.WATT,
+                    schedule_key="power",
+                )
+            )
+        if dynamic_schedule.get("energy_prices", None) is not None:
+            sensors.append(
+                SessyScheduleSensor(
+                    hass,
+                    config_entry,
+                    "Energy Price",
+                    dynamic_schedule_coordinator,
+                    "energy_prices",
+                    None,
+                    SensorStateClass.MEASUREMENT,
+                    f"{CURRENCY_EURO}/{UnitOfEnergy.KILO_WATT_HOUR}",
+                    schedule_key="price",
+                    transform_function=divide_by_hundred_thousand,
+                )
+            )
+
+    power_status_coordinator: SessyCoordinator = coordinators[device.get_power_status]
+    power_status: dict = power_status_coordinator.raw_data or {}
+
+    def power_sensor(name, key, transform=None, **kwargs):
+        return SessySensor(
+            hass,
+            config_entry,
+            name,
+            power_status_coordinator,
+            key,
+            SensorDeviceClass.POWER,
+            SensorStateClass.MEASUREMENT,
+            UnitOfPower.WATT,
+            transform_function=transform,
+            **kwargs,
+        )
+
+    # Battery totals
+    sensors.append(
+        SessySensor(
+            hass,
+            config_entry,
+            "State of Charge",
+            power_status_coordinator,
+            "sessy.state_of_charge",
+            SensorDeviceClass.BATTERY,
+            SensorStateClass.MEASUREMENT,
+            PERCENTAGE,
+            precision=0,
+        )
+    )
+    sensors.append(power_sensor("Power", "sessy.total_power"))
+    sensors.append(
+        power_sensor("Charge Power", "sessy.total_power", only_negative_as_positive)
+    )
+    sensors.append(power_sensor("Discharge Power", "sessy.total_power", only_positive))
+    sensors.append(
+        power_sensor(
+            "Power Setpoint",
+            "sessy",
+            total_setpoint,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
+    )
+    sensors.append(
+        power_sensor(
+            "Override Setpoint",
+            "sessy.override_setpoint",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            enabled_default=False,
+        )
+    )
+    sensors.append(
+        power_sensor(
+            "Maximum Charge Power",
+            "sessy.total_power_range_start",
+            only_negative_as_positive,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
+    )
+    sensors.append(
+        power_sensor(
+            "Maximum Discharge Power",
+            "sessy.total_power_range_end",
+            only_positive,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
+    )
+    if get_nested_key(power_status, "sessy.external_power") is not None:
+        sensors.append(power_sensor("External Power", "sessy.external_power"))
+    if get_nested_key(power_status, "sessy.pack_voltage") is not None:
+        sensors.append(
+            SessySensor(
+                hass,
+                config_entry,
+                "Pack Voltage",
+                power_status_coordinator,
+                "sessy.pack_voltage",
+                SensorDeviceClass.VOLTAGE,
+                SensorStateClass.MEASUREMENT,
+                UnitOfElectricPotential.MILLIVOLT,
+                suggested_unit_of_measurement=UnitOfElectricPotential.VOLT,
+            )
+        )
+
+    # Per inverter (one per grid phase)
+    inverters: list = get_nested_key(power_status, "sessy.inverters") or []
+    for position, inverter in enumerate(inverters):
+        index = inverter.get("index", position)
+        label = f"Inverter {index + 1}"
+        key = f"sessy.inverters.{position}"
+        sensors.append(power_sensor(f"{label} Power", f"{key}.power"))
+        sensors.append(
+            SessySensor(
+                hass,
+                config_entry,
+                f"{label} Current",
+                power_status_coordinator,
+                f"{key}.current",
+                SensorDeviceClass.CURRENT,
+                SensorStateClass.MEASUREMENT,
+                UnitOfElectricCurrent.MILLIAMPERE,
+                suggested_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+            )
+        )
+        sensors.append(
+            power_sensor(
+                f"{label} Setpoint",
+                f"{key}.actual_setpoint_power",
+                entity_category=EntityCategory.DIAGNOSTIC,
+            )
+        )
+        sensors.append(
+            power_sensor(
+                f"{label} Strategy Setpoint",
+                f"{key}.strategy_setpoint_power",
+                entity_category=EntityCategory.DIAGNOSTIC,
+                enabled_default=False,
+            )
+        )
+        sensors.append(
+            SessySensor(
+                hass,
+                config_entry,
+                f"{label} Phase",
+                power_status_coordinator,
+                f"{key}.phase",
+                entity_category=EntityCategory.DIAGNOSTIC,
+            )
+        )
+
+    # Grid
+    sensors.append(
+        SessySensor(
+            hass,
+            config_entry,
+            "Frequency",
+            power_status_coordinator,
+            "grid.frequency",
+            SensorDeviceClass.FREQUENCY,
+            SensorStateClass.MEASUREMENT,
+            UnitOfFrequency.HERTZ,
+            transform_function=divide_by_thousand,
+            precision=3,
+        )
+    )
+    phase_voltages: list = get_nested_key(power_status, "grid.phase_voltage") or []
+    for phase_index in range(len(phase_voltages)):
+        sensors.append(
+            SessySensor(
+                hass,
+                config_entry,
+                f"Grid Phase {phase_index + 1} Voltage",
+                power_status_coordinator,
+                f"grid.phase_voltage.{phase_index}",
+                SensorDeviceClass.VOLTAGE,
+                SensorStateClass.MEASUREMENT,
+                UnitOfElectricPotential.MILLIVOLT,
+                suggested_unit_of_measurement=UnitOfElectricPotential.VOLT,
+            )
+        )
+
+    # Solar (PV inputs)
+    pv_power: list | None = get_nested_key(power_status, "solar.pv_power")
+    if pv_power is not None:
+        sensors.append(
+            SessySensor(
+                hass,
+                config_entry,
+                "Solar Power",
+                power_status_coordinator,
+                "solar.pv_power",
+                SensorDeviceClass.POWER,
+                SensorStateClass.MEASUREMENT,
+                UnitOfPower.WATT,
+                transform_function=sum_list,
+            )
+        )
+        for pv_index in range(len(pv_power)):
+            sensors.append(
+                power_sensor(
+                    f"Solar {pv_index + 1} Power", f"solar.pv_power.{pv_index}"
+                )
+            )
+    pv_current: list = get_nested_key(power_status, "solar.pv_current") or []
+    for pv_index in range(len(pv_current)):
+        sensors.append(
+            SessySensor(
+                hass,
+                config_entry,
+                f"Solar {pv_index + 1} Current",
+                power_status_coordinator,
+                f"solar.pv_current.{pv_index}",
+                SensorDeviceClass.CURRENT,
+                SensorStateClass.MEASUREMENT,
+                UnitOfElectricCurrent.MILLIAMPERE,
+                suggested_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+            )
+        )
+
+    # Energy counters (not available on older firmware)
+    energy_status_coordinator: SessyCoordinator | None = coordinators.get(
+        device.get_energy_status
+    )
+    if energy_status_coordinator is not None:
+        energy_status: dict = energy_status_coordinator.raw_data or {}
+
+        def energy_sensor(name, key, transform=None):
+            return SessySensor(
+                hass,
+                config_entry,
+                name,
+                energy_status_coordinator,
+                key,
+                SensorDeviceClass.ENERGY,
+                SensorStateClass.TOTAL_INCREASING,
+                UnitOfEnergy.WATT_HOUR,
+                suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+                transform_function=transform,
+            )
+
+        # import_wh charges the battery, export_wh discharges it
+        sessy_energy: dict = energy_status.get("sessy_energy") or {}
+        if sessy_energy:
+            sensors.append(
+                energy_sensor(
+                    "Charged Energy",
+                    "sessy_energy",
+                    partial(total_energy, direction="import_wh"),
+                )
+            )
+            sensors.append(
+                energy_sensor(
+                    "Discharged Energy",
+                    "sessy_energy",
+                    partial(total_energy, direction="export_wh"),
+                )
+            )
+        for meter in sessy_energy:
+            label = f"Inverter {meter.removeprefix('inverter')}"
+            key = f"sessy_energy.{meter}"
+            sensors.append(energy_sensor(f"{label} Charged Energy", f"{key}.import_wh"))
+            sensors.append(
+                energy_sensor(f"{label} Discharged Energy", f"{key}.export_wh")
+            )
+
+        solar_energy: dict = energy_status.get("solar_energy") or {}
+        if solar_energy:
+            sensors.append(
+                energy_sensor(
+                    "Solar Energy",
+                    "solar_energy",
+                    partial(total_energy, direction="export_wh"),
+                )
+            )
+        for meter in solar_energy:
+            label = f"Solar {meter.removeprefix('phase')}"
+            sensors.append(
+                energy_sensor(f"{label} Energy", f"solar_energy.{meter}.export_wh")
+            )
+
+    return sensors
+
+
 class SessySensor(SessyCoordinatorEntity, SensorEntity):
     """Sessy Sensor entity"""
 
@@ -1090,6 +1405,7 @@ class SessyScheduleSensor(SessySensor):
 
         # Update on top of hour
         self.tracker = async_track_time_change(hass, update_schedule, None, "/15", 0)
+        self.async_on_remove(self.tracker)
 
     def update_from_cache(self):
         now = datetime.now(tz=dt.UTC)
@@ -1186,6 +1502,7 @@ class SessyLegacyScheduleSensor(SessySensor):
 
         # Update on top of hour
         self.tracker = async_track_time_change(hass, update_schedule, None, 0, 0)
+        self.async_on_remove(self.tracker)
 
     def update_from_cache(self):
         now = datetime.now(tz=dt.UTC)

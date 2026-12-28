@@ -15,6 +15,7 @@ from sessypy.util import SessyConnectionException, SessyNotSupportedException
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
 from .models import SessyConfigEntry, SessyConnectedDeviceType
+from .sessyplus import SessyPlus
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,7 +29,13 @@ async def async_setup_entry(
     coordinators = config_entry.runtime_data.coordinators
     switches = []
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, (SessyBattery, SessyPlus)):
+        # The Sessy Plus has no separate battery device in the registry
+        battery_device_type = (
+            SessyConnectedDeviceType.SELF
+            if isinstance(device, SessyPlus)
+            else SessyConnectedDeviceType.BATTERY
+        )
         # Firmware or hardware-revision specific settings
         system_settings_coordinator: SessyCoordinator = coordinators[
             device.get_system_settings
@@ -46,7 +53,7 @@ async def async_setup_entry(
                     "eco_nom_charge",
                     device.set_system_setting,
                     entity_category=EntityCategory.CONFIG,
-                    connected_device_type=SessyConnectedDeviceType.BATTERY,
+                    connected_device_type=battery_device_type,
                 )
             )
 
@@ -61,7 +68,7 @@ async def async_setup_entry(
                     "pack_temp_limit_enabled",
                     device.set_system_setting,
                     entity_category=EntityCategory.CONFIG,
-                    connected_device_type=SessyConnectedDeviceType.BATTERY,
+                    connected_device_type=battery_device_type,
                 )
             )
 

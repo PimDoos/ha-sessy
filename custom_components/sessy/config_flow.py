@@ -18,10 +18,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
-from sessypy.devices import SessyBattery, SessyCTMeter, SessyP1Meter, get_sessy_device
+from sessypy.devices import SessyBattery, SessyCTMeter, SessyP1Meter
 from sessypy.util import SessyConnectionException, SessyLoginException
 
 from .const import DEFAULT_SCAN_INTERVAL_POWER, DOMAIN
+from .sessyplus import SessyPlus, get_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     """Validate the user input allows us to connect."""
 
     try:
-        device = await get_sessy_device(
+        device = await get_device(
             host=data.get(CONF_HOST),
             username=data.get(CONF_USERNAME),
             password=data.get(CONF_PASSWORD),
@@ -51,6 +52,8 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         device_info = {"title": f"Sessy P1 {device_id}"}
     elif isinstance(device, SessyCTMeter):
         device_info = {"title": f"Sessy CT {device_id}"}
+    elif isinstance(device, SessyPlus):
+        device_info = {"title": f"Sessy Plus {device_id}"}
     else:
         device_info = {"title": f"Sessy {device_id}"}
 

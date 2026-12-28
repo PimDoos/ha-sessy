@@ -1,0 +1,38 @@
+set_phase_setpoints:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: sessy
+          model: Sessy Plus
+    phase_1:
+      required: true
+      example: -1000
+      selector:
+        number:
+          min: -2500
+          max: 2500
+          step: 1
+          unit_of_measurement: W
+          mode: box
+    phase_2:
+      required: true
+      example: -1000
+      selector:
+        number:
+          min: -2500
+          max: 2500
+          step: 1
+          unit_of_measurement: W
+          mode: box
+    phase_3:
+      required: true
+      example: -1000
+      selector:
+        number:
+          min: -2500
+          max: 2500
+          step: 1
+          unit_of_measurement: W
+          mode: box
