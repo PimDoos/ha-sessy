@@ -18,7 +18,6 @@ from homeassistant.helpers.update_coordinator import (
 from sessypy.devices import (
     SessyCTMeter,
     SessyDevice,
-    SessyDongle,
     SessyMeter,
     SessyP1Meter,
     SessyStorageDevice,
