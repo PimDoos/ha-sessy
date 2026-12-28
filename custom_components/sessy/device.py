@@ -10,8 +10,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import DeviceInfo
 from sessypy.devices import (
     SessyDevice,
+    SessyDongle,
     SessyP1Meter,
-    SessyStorageDevice,
 )
 
 from .const import (
@@ -81,7 +81,7 @@ async def generate_device_info(
         **device_info[SessyConnectedDeviceType.SELF].as_dict(),
     )
 
-    if isinstance(device, SessyStorageDevice):
+    if isinstance(device, SessyDongle):
         battery_serial = system_info_coordinator.raw_data.get("sessy_serial", None)
         battery_revision = system_info_coordinator.raw_data.get("sessy_revision", None)
 
