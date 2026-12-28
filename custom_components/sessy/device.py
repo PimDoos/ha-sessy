@@ -9,9 +9,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import DeviceInfo
 from sessypy.devices import (
-    SessyStorageDevice,
     SessyDevice,
     SessyP1Meter,
+    SessyStorageDevice,
 )
 
 from .const import (

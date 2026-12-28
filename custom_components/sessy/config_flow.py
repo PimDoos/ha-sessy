@@ -19,9 +19,9 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from sessypy.devices import (
-    SessyStorageDevice,
     SessyCTMeter,
     SessyP1Meter,
+    SessyStorageDevice,
     get_sessy_device,
 )
 from sessypy.util import SessyConnectionException, SessyLoginException

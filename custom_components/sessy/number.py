@@ -10,7 +10,7 @@ from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
-from sessypy.devices import SessyStorageDevice, SessyDevice, SessyMeter
+from sessypy.devices import SessyDevice, SessyMeter, SessyStorageDevice
 from sessypy.util import SessyConnectionException, SessyNotSupportedException
 
 from .coordinator import SessyCoordinator

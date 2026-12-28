@@ -11,7 +11,7 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
-from sessypy.devices import SessyStorageDevice, SessyDevice
+from sessypy.devices import SessyDevice, SessyStorageDevice
 
 from .coordinator import SessyCoordinator
 from .entity import SessyCoordinatorEntity
