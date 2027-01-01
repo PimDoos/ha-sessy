@@ -10,7 +10,12 @@ from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
-from sessypy.devices import SessyDevice, SessyMeter, SessyStorageDevice
+from sessypy.devices import (
+    SessyDevice,
+    SessyMeter,
+    SessyStorageDevice,
+    SessySystemController,
+)
 from sessypy.util import SessyConnectionException, SessyNotSupportedException
 
 from .coordinator import SessyCoordinator
@@ -31,6 +36,14 @@ async def async_setup_entry(
     numbers = []
 
     if isinstance(device, SessyStorageDevice):
+        power_limits = {
+            "MIN_POWER": 50,
+            "MAX_POWER": 2200,
+        }
+        if isinstance(device, SessySystemController):
+            # TODO fetch this from the API
+            power_limits["MAX_POWER"] = 6000
+
         power_status_coordinator = coordinators[device.get_power_status]
         numbers.append(
             SessyNumberEntity(
@@ -42,8 +55,8 @@ async def async_setup_entry(
                 device.set_power_setpoint,
                 NumberDeviceClass.POWER,
                 UnitOfPower.WATT,
-                -2200,
-                2200,
+                power_limits["MAX_POWER"] * -1,
+                power_limits["MAX_POWER"],
                 connected_device_type=SessyConnectedDeviceType.BATTERY,
             )
         )
@@ -59,8 +72,8 @@ async def async_setup_entry(
                 "min_power",
                 NumberDeviceClass.POWER,
                 UnitOfPower.WATT,
-                50,
-                2000,
+                power_limits["MIN_POWER"],
+                power_limits["MAX_POWER"] - 200,
                 entity_category=EntityCategory.CONFIG,
                 connected_device_type=SessyConnectedDeviceType.BATTERY,
             )
@@ -74,8 +87,8 @@ async def async_setup_entry(
                 "max_power",
                 NumberDeviceClass.POWER,
                 UnitOfPower.WATT,
-                50,
-                2200,
+                power_limits["MIN_POWER"],
+                power_limits["MAX_POWER"],
                 entity_category=EntityCategory.CONFIG,
                 connected_device_type=SessyConnectedDeviceType.BATTERY,
             )
@@ -118,8 +131,8 @@ async def async_setup_entry(
                     "eco_charge_power",
                     NumberDeviceClass.POWER,
                     UnitOfPower.WATT,
-                    50,
-                    2200,
+                    power_limits["MIN_POWER"],
+                    power_limits["MAX_POWER"],
                     entity_category=EntityCategory.CONFIG,
                     connected_device_type=SessyConnectedDeviceType.BATTERY,
                 )
