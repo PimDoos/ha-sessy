@@ -19,14 +19,11 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from sessypy.devices import (
-    SessyCTMeter,
-    SessyP1Meter,
-    SessyStorageDevice,
     get_sessy_device,
 )
 from sessypy.util import SessyConnectionException, SessyLoginException
 
-from .const import DEFAULT_SCAN_INTERVAL_POWER, DOMAIN
+from .const import DEFAULT_SCAN_INTERVAL_POWER, DOMAIN, SESSY_MANUFACTURER
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,15 +46,9 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         raise CannotConnect
 
     device_id = device.serial_number[0:4]
+
     # Return info that you want to store in the config entry.
-    if isinstance(device, SessyStorageDevice):
-        device_info = {"title": f"Sessy Dongle {device_id}"}
-    elif isinstance(device, SessyP1Meter):
-        device_info = {"title": f"Sessy P1 {device_id}"}
-    elif isinstance(device, SessyCTMeter):
-        device_info = {"title": f"Sessy CT {device_id}"}
-    else:
-        device_info = {"title": f"Sessy {device_id}"}
+    device_info = {"title": f"{SESSY_MANUFACTURER} {device.model} {device_id}"}
 
     await device.close()
     return device_info
