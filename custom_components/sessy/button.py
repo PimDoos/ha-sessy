@@ -39,7 +39,7 @@ async def async_setup_entry(
             device.restart,
             device_class=ButtonDeviceClass.RESTART,
             entity_category=EntityCategory.DIAGNOSTIC,
-            unique_id_suffix="donglerestart",
+            unique_id_suffix="sensor-donglerestart",
         )
     )
     buttons.append(
@@ -51,7 +51,7 @@ async def async_setup_entry(
             "status",
             device.check_ota,
             entity_category=EntityCategory.DIAGNOSTIC,
-            unique_id_suffix="checkforupdates",
+            unique_id_suffix="sensor-checkforupdates",
         )
     )
 
@@ -85,12 +85,12 @@ class SessyButton(SessyCoordinatorEntity, ButtonEntity):
             transform_function=transform_function,
             translation_key=translation_key,
             connected_device_type=connected_device_type,
+            unique_id_suffix=unique_id_suffix,
         )
 
         self.action_function = action_function
         self._attr_device_class = device_class
         self._attr_entity_category = entity_category
-        self._unique_id_suffix = unique_id_suffix
 
     def update_from_cache(self):
         # No update necessary, availability is set from coordinator
