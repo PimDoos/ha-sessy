@@ -33,12 +33,13 @@ async def async_setup_entry(
         SessyButton(
             hass,
             config_entry,
-            "Dongle Restart",
+            "Restart",
             coordinators[device.get_system_info],
             "status",
             device.restart,
             device_class=ButtonDeviceClass.RESTART,
             entity_category=EntityCategory.DIAGNOSTIC,
+            unique_id_suffix="sensor-donglerestart",
         )
     )
     buttons.append(
@@ -50,6 +51,7 @@ async def async_setup_entry(
             "status",
             device.check_ota,
             entity_category=EntityCategory.DIAGNOSTIC,
+            unique_id_suffix="sensor-checkforupdates",
         )
     )
 
@@ -72,6 +74,7 @@ class SessyButton(SessyCoordinatorEntity, ButtonEntity):
         transform_function: Callable | None = None,
         translation_key: str | None = None,
         connected_device_type: SessyConnectedDeviceType = SessyConnectedDeviceType.SELF,
+        unique_id_suffix: str | None = None,
     ):
         super().__init__(
             hass=hass,
@@ -82,6 +85,7 @@ class SessyButton(SessyCoordinatorEntity, ButtonEntity):
             transform_function=transform_function,
             translation_key=translation_key,
             connected_device_type=connected_device_type,
+            unique_id_suffix=unique_id_suffix,
         )
 
         self.action_function = action_function

@@ -16,11 +16,11 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 from sessypy.devices import (
-    SessyBattery,
     SessyCTMeter,
     SessyDevice,
     SessyMeter,
     SessyP1Meter,
+    SessyStorageDevice,
 )
 from sessypy.util import SessyException, SessyLoginException, SessyNotSupportedException
 
@@ -65,7 +65,7 @@ async def setup_coordinators(
         ]
     )
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, SessyStorageDevice):
         coordinators.extend(
             [
                 SessyCoordinator(
@@ -75,6 +75,18 @@ async def setup_coordinators(
                 SessyCoordinator(hass, config_entry, device.get_system_settings),
             ]
         )
+        try:
+            await device.get_power_status_v2()
+            coordinators.append(
+                SessyCoordinator(
+                    hass, config_entry, device.get_power_status_v2, scan_interval_power
+                )
+            )
+        except SessyNotSupportedException:
+            _LOGGER.warning(
+                "%s is not using the latest power status API, falling back to legacy power status. Update Sessy to firmware 1.12.0 or later to use the new power status API.",
+                device.serial_number,
+            )
         try:
             await device.get_dynamic_schedule()
             coordinators.append(
@@ -140,7 +152,7 @@ async def setup_coordinators(
             SessyCoordinator(hass, config_entry, device.get_grid_target)
         )
 
-    if isinstance(device, (SessyBattery, SessyCTMeter)):
+    if isinstance(device, (SessyStorageDevice, SessyCTMeter)):
         coordinators.append(
             SessyCoordinator(hass, config_entry, device.get_energy_status)
         )
@@ -157,7 +169,7 @@ async def setup_coordinators(
 async def update_coordinator_options(hass, config_entry: SessyConfigEntry):
     """Update the Sessy API coordinators with new options"""
     update_coordinator_functions: list[str] = [
-        SessyBattery.get_power_status.__name__,
+        SessyStorageDevice.get_power_status.__name__,
         SessyCTMeter.get_ct_details.__name__,
         SessyP1Meter.get_p1_details.__name__,
         SessyP1Meter.get_modbus_details.__name__,

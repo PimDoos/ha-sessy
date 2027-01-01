@@ -9,7 +9,7 @@ from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
-from sessypy.devices import SessyBattery
+from sessypy.devices import SessyStorageDevice
 from sessypy.util import SessyConnectionException, SessyNotSupportedException
 
 from .coordinator import SessyCoordinator
@@ -28,7 +28,7 @@ async def async_setup_entry(
     coordinators = config_entry.runtime_data.coordinators
     switches = []
 
-    if isinstance(device, SessyBattery):
+    if isinstance(device, SessyStorageDevice):
         # Firmware or hardware-revision specific settings
         system_settings_coordinator: SessyCoordinator = coordinators[
             device.get_system_settings
